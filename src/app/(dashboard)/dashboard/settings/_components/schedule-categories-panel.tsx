@@ -9,6 +9,7 @@ import {
   setScheduleCategoryActive,
 } from "@/features/schedules/actions";
 import type { ScheduleCategoryRow } from "@/features/schedules/queries";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -65,8 +66,7 @@ export function ScheduleCategoriesPanel({
         <div>
           <CardTitle>Categorias de horário</CardTitle>
           <CardDescription>
-            Agrupam os horários (ex.: Premium/Alternativo). Planos definem a
-            quais categorias cada aluno tem acesso.
+            Agrupam os horários. Cada plano define a quais categorias o aluno tem acesso.
           </CardDescription>
         </div>
         <ScheduleCategoryDialog
@@ -115,19 +115,28 @@ export function ScheduleCategoriesPanel({
                       organizationId={organizationId}
                       category={category}
                       trigger={
-                        <Button variant="ghost" size="icon-sm">
-                          <Pencil className="size-4" />
+                        <Button variant="ghost" size="icon-sm" aria-label={`Editar ${category.name}`}>
+                          <Pencil />
                         </Button>
                       }
                     />
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={isPending}
-                      onClick={() => remove(category)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+                    <ConfirmAction
+                      title={`Excluir a categoria ${category.name}?`}
+                      description="Não dá para desfazer. Uma categoria em uso por horários ou planos não pode ser excluída; nesse caso, desative-a."
+                      confirmLabel="Excluir categoria"
+                      onConfirm={() => remove(category)}
+                      trigger={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={isPending}
+                          aria-label={`Excluir ${category.name}`}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 />
+                        </Button>
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               ))}

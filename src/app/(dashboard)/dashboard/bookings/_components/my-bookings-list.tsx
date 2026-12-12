@@ -1,15 +1,35 @@
 "use client";
 
+import { CalendarClock } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { cancelBookingAction } from "@/features/bookings/actions";
 import type { UpcomingBooking } from "@/features/bookings/queries";
 import { checkInAction } from "@/features/checkins/actions";
+import { capitalizeFirst, formatTimeRange, hasSeveralCategories } from "@/lib/utils";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10);
+}
+
+function formatBookingDate(date: string) {
+  return capitalizeFirst(
+    new Date(`${date}T12:00:00Z`).toLocaleDateString("pt-BR", {
+      weekday: "long",
+      day: "2-digit",
+      month: "short",
+    }),
+  ).replace(".", "");
 }
 
 export function MyBookingsList({
@@ -48,46 +68,62 @@ export function MyBookingsList({
   }
 
   if (bookings.length === 0) {
-    return <p className="text-sm text-muted-foreground">{emptyMessage}</p>;
+    return (
+      <Empty className="py-8">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <CalendarClock />
+          </EmptyMedia>
+          <EmptyTitle>Nenhuma reserva</EmptyTitle>
+          <EmptyDescription>{emptyMessage}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
   }
 
+  const showCategory = hasSeveralCategories(bookings);
+
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="divide-y">
       {bookings.map((booking) => {
         const isToday = booking.date === todayISO();
+        const timeRange = formatTimeRange(booking.start_time, booking.end_time);
         return (
           <li
             key={booking.id}
-            className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap"
           >
-            <div>
-              <p className="font-medium tabular-nums">
-                {isToday ? "Hoje" : (
-                  new Date(`${booking.date}T12:00:00Z`).toLocaleDateString("pt-BR", {
-                    weekday: "short",
-                    day: "2-digit",
-                    month: "2-digit",
-                  })
-                )}{" "}
-                · {booking.start_time.slice(0, 5)}–{booking.end_time.slice(0, 5)}
+            <div className="min-w-0 flex-1">
+              <p className={isToday ? "font-semibold" : "font-medium"}>
+                {isToday ? "Hoje" : formatBookingDate(booking.date)}
               </p>
-              <p className="text-muted-foreground">{booking.category_name}</p>
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {timeRange}
+                {showCategory ? ` · ${booking.category_name}` : null}
+              </p>
             </div>
             <div className="flex items-center gap-1">
+              <ConfirmAction
+                title="Cancelar esta reserva?"
+                description={`${isToday ? "Hoje" : formatBookingDate(booking.date)}, ${timeRange}. A vaga fica livre para outra pessoa.`}
+                confirmLabel="Cancelar reserva"
+                onConfirm={() => cancel(booking.id)}
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={isPending}
+                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    Cancelar
+                  </Button>
+                }
+              />
               {showCheckIn && isToday ? (
                 <Button size="sm" disabled={isPending} onClick={() => checkIn(booking.id)}>
-                  Check-in
+                  Fazer check-in
                 </Button>
               ) : null}
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={isPending}
-                onClick={() => cancel(booking.id)}
-                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              >
-                Cancelar
-              </Button>
             </div>
           </li>
         );

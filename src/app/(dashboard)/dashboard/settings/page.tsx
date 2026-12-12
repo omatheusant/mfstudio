@@ -7,6 +7,8 @@ import {
   getOrganizationSettings,
 } from "@/features/organizations/queries";
 import { getScheduleCategories, getScheduleSlots } from "@/features/schedules/queries";
+import { PageHeader } from "@/components/layout/page-header";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { AgendaFinanceiroForm } from "./_components/agenda-financeiro-form";
@@ -45,40 +47,56 @@ export default async function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
-        <p className="text-muted-foreground">
-          Dados do Studio, regras de agenda/financeiro e horários oferecidos.
-        </p>
-      </div>
+      <PageHeader
+        title="Configurações"
+        description="Dados do studio, regras de reserva e horários da semana."
+      />
 
-      <Tabs defaultValue="studio">
-        <TabsList>
-          <TabsTrigger value="studio">Studio</TabsTrigger>
-          <TabsTrigger value="agenda">Agenda e financeiro</TabsTrigger>
-          <TabsTrigger value="categories">Categorias</TabsTrigger>
-          <TabsTrigger value="slots">Horários</TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="slots" className="gap-4">
+        <div className="-mx-4 overflow-x-auto border-b px-4 md:mx-0 md:px-0">
+          <TabsList variant="line" className="h-10">
+            <TabsTrigger value="slots">Horários</TabsTrigger>
+            <TabsTrigger value="agenda">Reservas e financeiro</TabsTrigger>
+            <TabsTrigger value="studio">Studio</TabsTrigger>
+            <TabsTrigger value="categories">Categorias</TabsTrigger>
+          </TabsList>
+        </div>
 
-        <TabsContent value="studio" className="pt-4">
-          <StudioForm organization={organization} />
+        <TabsContent value="studio">
+          <Card>
+            <CardHeader>
+              <CardTitle>Dados do studio</CardTitle>
+              <CardDescription>Nome, contato e fuso horário.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <StudioForm organization={organization} />
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        <TabsContent value="agenda" className="pt-4">
-          <AgendaFinanceiroForm
-            organizationId={primary.organization_id}
-            settings={settings}
-          />
+        <TabsContent value="agenda">
+          <Card>
+            <CardHeader>
+              <CardTitle>Reservas e financeiro</CardTitle>
+              <CardDescription>Capacidade, cancelamento, check-in e inadimplência.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AgendaFinanceiroForm
+                organizationId={primary.organization_id}
+                settings={settings}
+              />
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        <TabsContent value="categories" className="pt-4">
+        <TabsContent value="categories">
           <ScheduleCategoriesPanel
             organizationId={primary.organization_id}
             categories={categories}
           />
         </TabsContent>
 
-        <TabsContent value="slots" className="pt-4">
+        <TabsContent value="slots">
           <ScheduleSlotsPanel
             organizationId={primary.organization_id}
             categories={categories}

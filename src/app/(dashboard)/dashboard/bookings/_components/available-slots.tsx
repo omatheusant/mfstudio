@@ -1,22 +1,21 @@
 "use client";
 
+import { CalendarX2 } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { bookForSelf } from "@/features/bookings/actions";
 import type { AvailableSlot } from "@/features/bookings/queries";
-import { getOccupancyTone, OCCUPANCY_INDICATOR_CLASS, OCCUPANCY_TEXT_CLASS } from "@/lib/occupancy";
-import { Badge } from "@/components/ui/badge";
+import { formatTimeRange, hasSeveralCategories } from "@/lib/utils";
+import { OccupancyMeter } from "@/components/occupancy-meter";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 export function AvailableSlots({
   organizationId,
@@ -42,66 +41,56 @@ export function AvailableSlots({
 
   if (slots.length === 0) {
     return (
-      <p className="py-8 text-center text-sm text-muted-foreground">
-        Nenhum horário disponível nesta data.
-      </p>
+      <Empty className="py-10">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <CalendarX2 />
+          </EmptyMedia>
+          <EmptyTitle>Sem aulas neste dia</EmptyTitle>
+          <EmptyDescription>Escolha outro dia acima para ver os horários.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
 
+  const showCategory = hasSeveralCategories(slots);
+
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Horário</TableHead>
-          <TableHead>Categoria</TableHead>
-          <TableHead>Vagas</TableHead>
-          <TableHead className="text-right">Ação</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {slots.map((slot) => {
-          const isFull = slot.reserved >= slot.capacity;
-          const canBook = slot.compatible && !isFull;
-          const tone = getOccupancyTone(slot.reserved, slot.capacity);
-          return (
-            <TableRow key={slot.id} className={!slot.compatible ? "opacity-60" : undefined}>
-              <TableCell className="font-medium">
-                {slot.start_time.slice(0, 5)}–{slot.end_time.slice(0, 5)}
-              </TableCell>
-              <TableCell className="text-muted-foreground">{slot.category_name}</TableCell>
-              <TableCell>
-                {isFull ? (
-                  <Badge variant="destructive">Lotado</Badge>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <Progress
-                      value={(slot.reserved / slot.capacity) * 100}
-                      className="w-16 sm:w-24"
-                      indicatorClassName={OCCUPANCY_INDICATOR_CLASS[tone]}
-                    />
-                    <span className={`text-sm tabular-nums ${OCCUPANCY_TEXT_CLASS[tone]}`}>
-                      {slot.capacity - slot.reserved} vaga{slot.capacity - slot.reserved === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                )}
-              </TableCell>
-              <TableCell className="text-right">
-                {!slot.compatible ? (
-                  <span className="text-xs text-muted-foreground">Fora do seu plano</span>
-                ) : (
-                  <Button
-                    size="sm"
-                    disabled={!canBook || isPending}
-                    onClick={() => reserve(slot.id)}
-                  >
-                    {isFull ? "Lotado" : "Reservar"}
-                  </Button>
-                )}
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+    <ul className="divide-y">
+      {slots.map((slot) => {
+        const isFull = slot.reserved >= slot.capacity;
+        const canBook = slot.compatible && !isFull;
+        return (
+          <li
+            key={slot.id}
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:flex-nowrap"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-semibold tabular-nums">
+                {formatTimeRange(slot.start_time, slot.end_time)}
+              </p>
+              {showCategory ? (
+                <p className="text-xs text-muted-foreground">{slot.category_name}</p>
+              ) : null}
+            </div>
+            <OccupancyMeter reserved={slot.reserved} capacity={slot.capacity} mode="free" />
+            {!slot.compatible ? (
+              <span className="ml-auto text-xs text-muted-foreground sm:ml-0 sm:w-24 sm:text-right">
+                Fora do seu plano
+              </span>
+            ) : (
+              <Button
+                className="ml-auto sm:ml-0 sm:w-24"
+                variant={isFull ? "outline" : "default"}
+                disabled={!canBook || isPending}
+                onClick={() => reserve(slot.id)}
+              >
+                {isFull ? "Lotado" : "Reservar"}
+              </Button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

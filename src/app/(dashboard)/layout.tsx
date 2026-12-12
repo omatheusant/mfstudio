@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
-import { UserMenu } from "@/components/layout/user-menu";
+import { HeaderTitle } from "@/components/layout/header-title";
 import {
   SidebarInset,
   SidebarProvider,
@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { getMemberships, requireUser } from "@/lib/auth/dal";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function DashboardLayout({
   children,
@@ -28,18 +29,30 @@ export default async function DashboardLayout({
   // belongs to.
   const primary = memberships[0];
 
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
   return (
     <SidebarProvider>
-      <AppSidebar role={primary.role} />
+      <AppSidebar
+        role={primary.role}
+        organizationName={primary.organization?.name ?? "MF Studio"}
+        userName={profile?.full_name ?? null}
+        userEmail={user.email}
+      />
       <SidebarInset>
-        <header className="flex items-center justify-between gap-2 border-b px-4 py-3">
-          <div className="flex items-center gap-2">
-            <SidebarTrigger />
-            <Separator orientation="vertical" className="h-5" />
-          </div>
-          <UserMenu email={user.email} />
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/75 md:px-6">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mr-1 h-5" />
+          <HeaderTitle />
         </header>
-        <main className="flex-1 p-6">{children}</main>
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 md:px-8 md:py-8">
+          {children}
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );

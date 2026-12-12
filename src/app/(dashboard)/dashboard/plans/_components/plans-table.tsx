@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useTransition } from "react";
 import { toast } from "sonner";
@@ -8,29 +8,31 @@ import { toast } from "sonner";
 import { deletePlan, setPlanActive } from "@/features/plans/actions";
 import type { PlanWithCategories } from "@/features/plans/queries";
 import type { ScheduleCategoryRow } from "@/features/schedules/queries";
-import {
-  BILLING_CYCLE_LABEL,
-  SESSION_PERIOD_LABEL,
-} from "@/lib/constants/plans";
-import { formatCurrency } from "@/lib/utils";
+import { BILLING_CYCLE_LABEL, SESSION_PERIOD_LABEL } from "@/lib/constants/plans";
+import { cn, formatCurrency } from "@/lib/utils";
+import { ConfirmAction } from "@/components/confirm-action";
+import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 import { PlanDialog } from "./plan-dialog";
 
@@ -49,6 +51,7 @@ export function PlansTable({
     startTransition(async () => {
       try {
         await setPlanActive(organizationId, plan.id, active);
+        toast.success(active ? "Plano ativado." : "Plano desativado.");
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Erro ao atualizar.");
       }
@@ -66,111 +69,146 @@ export function PlansTable({
     });
   }
 
+  const sorted = [...plans].sort((a, b) => Number(b.active) - Number(a.active));
+  const showCategories = categories.filter((c) => c.active).length > 1;
+
+  const newPlanButton = (
+    <PlanDialog
+      organizationId={organizationId}
+      categories={categories}
+      trigger={
+        <Button disabled={categories.length === 0}>
+          <Plus />
+          Novo plano
+        </Button>
+      }
+    />
+  );
+
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4">
-        <div>
-          <CardTitle>Planos</CardTitle>
-          <CardDescription>
-            Preço, sessões e categorias de horário permitidas para cada
-            plano.
-          </CardDescription>
-        </div>
-        <PlanDialog
-          organizationId={organizationId}
-          categories={categories}
-          trigger={
-            <Button size="sm" disabled={categories.length === 0}>
-              <Plus className="size-4" />
-              Novo plano
-            </Button>
-          }
-        />
-      </CardHeader>
-      <CardContent>
-        {categories.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Crie uma categoria de horário na aba{" "}
-            <strong>Categorias</strong> de{" "}
-            <Link href="/dashboard/settings" className="underline underline-offset-4">
-              Configurações
-            </Link>{" "}
-            antes de criar planos.
-          </p>
-        ) : plans.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nenhum plano cadastrado ainda.
-          </p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>Preço</TableHead>
-                <TableHead>Sessões</TableHead>
-                <TableHead>Categorias</TableHead>
-                <TableHead>Ativo</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {plans.map((plan) => (
-                <TableRow key={plan.id}>
-                  <TableCell className="font-medium">{plan.name}</TableCell>
-                  <TableCell>
-                    {formatCurrency(plan.price)}
-                    <span className="text-muted-foreground">
-                      {" "}
-                      / {BILLING_CYCLE_LABEL[plan.billing_cycle].toLowerCase()}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    {plan.session_limit}x por {SESSION_PERIOD_LABEL[plan.session_period]}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {plan.plan_schedule_categories.map((pc) =>
-                        pc.schedule_category ? (
-                          <Badge key={pc.schedule_category.id} variant="secondary">
-                            {pc.schedule_category.name}
-                          </Badge>
-                        ) : null,
-                      )}
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Planos"
+        description="O que cada aluno paga e quantas aulas pode reservar."
+        actions={newPlanButton}
+      />
+
+      {categories.length === 0 ? (
+        <Card>
+          <Empty className="py-12">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Wallet />
+              </EmptyMedia>
+              <EmptyTitle>Crie uma categoria de horário primeiro</EmptyTitle>
+              <EmptyDescription>
+                Cada plano libera uma ou mais categorias de horário. Cadastre a primeira em{" "}
+                <Link href="/dashboard/settings">Configurações</Link>.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </Card>
+      ) : plans.length === 0 ? (
+        <Card>
+          <Empty className="py-12">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Wallet />
+              </EmptyMedia>
+              <EmptyTitle>Nenhum plano ainda</EmptyTitle>
+              <EmptyDescription>Os alunos só podem ser cadastrados depois do primeiro plano.</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>{newPlanButton}</EmptyContent>
+          </Empty>
+        </Card>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {sorted.map((plan) => {
+            const switchId = `plan-active-${plan.id}`;
+            return (
+              <li key={plan.id}>
+                <Card className={cn("h-full", !plan.active && "bg-muted/40")}>
+                  <CardHeader>
+                    <CardTitle className={cn(!plan.active && "text-muted-foreground")}>
+                      {plan.name}
+                    </CardTitle>
+                    <CardDescription>
+                      {plan.session_limit} aulas por {SESSION_PERIOD_LABEL[plan.session_period]}
+                    </CardDescription>
+                    <CardAction>
+                      {plan.active ? null : <Badge variant="secondary">Inativo</Badge>}
+                    </CardAction>
+                  </CardHeader>
+                  <CardContent className="flex flex-1 flex-col gap-3">
+                    <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                      {formatCurrency(plan.price)}
+                      <span className="ml-1 text-sm font-normal text-muted-foreground">
+                        {BILLING_CYCLE_LABEL[plan.billing_cycle].toLowerCase()}
+                      </span>
+                    </p>
+                    {plan.description ? (
+                      <p className="text-sm text-muted-foreground">{plan.description}</p>
+                    ) : null}
+                    {showCategories ? (
+                      <div className="flex flex-wrap gap-1">
+                        {plan.plan_schedule_categories.map((pc) =>
+                          pc.schedule_category ? (
+                            <Badge key={pc.schedule_category.id} variant="outline">
+                              {pc.schedule_category.name}
+                            </Badge>
+                          ) : null,
+                        )}
+                      </div>
+                    ) : null}
+                  </CardContent>
+                  <CardFooter className="justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        id={switchId}
+                        checked={plan.active}
+                        disabled={isPending}
+                        onCheckedChange={(checked) => toggleActive(plan, checked)}
+                      />
+                      <Label htmlFor={switchId} className="font-normal">
+                        {plan.active ? "Ativo" : "Inativo"}
+                      </Label>
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    <Switch
-                      checked={plan.active}
-                      disabled={isPending}
-                      onCheckedChange={(checked) => toggleActive(plan, checked)}
-                    />
-                  </TableCell>
-                  <TableCell className="flex justify-end gap-1">
-                    <PlanDialog
-                      organizationId={organizationId}
-                      categories={categories}
-                      plan={plan}
-                      trigger={
-                        <Button variant="ghost" size="icon-sm">
-                          <Pencil className="size-4" />
-                        </Button>
-                      }
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={isPending}
-                      onClick={() => remove(plan)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+                    <div className="flex items-center gap-1">
+                      <PlanDialog
+                        organizationId={organizationId}
+                        categories={categories}
+                        plan={plan}
+                        trigger={
+                          <Button variant="ghost" size="icon-sm" aria-label={`Editar ${plan.name}`}>
+                            <Pencil />
+                          </Button>
+                        }
+                      />
+                      <ConfirmAction
+                        title={`Excluir o plano ${plan.name}?`}
+                        description="Não dá para desfazer. Um plano com assinaturas não pode ser excluído; nesse caso, desative-o."
+                        confirmLabel="Excluir plano"
+                        onConfirm={() => remove(plan)}
+                        trigger={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            disabled={isPending}
+                            aria-label={`Excluir ${plan.name}`}
+                            className="text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 />
+                          </Button>
+                        }
+                      />
+                    </div>
+                  </CardFooter>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

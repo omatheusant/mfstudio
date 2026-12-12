@@ -1,3 +1,4 @@
+import { Plus, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -5,22 +6,12 @@ import { redirect } from "next/navigation";
 import { getMemberships, requireRole } from "@/lib/auth/dal";
 import { getPlans } from "@/features/plans/queries";
 import { getStudents } from "@/features/students/queries";
+import { FilterLinks } from "@/components/layout/filter-links";
+import { ListPagination } from "@/components/layout/list-pagination";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Card } from "@/components/ui/card";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
 import { StudentDialog } from "./_components/student-dialog";
 import { StudentsTable } from "./_components/students-table";
@@ -30,6 +21,12 @@ export const metadata: Metadata = {
 };
 
 const PAGE_SIZE = 20;
+
+const STATUS_OPTIONS = [
+  { value: "ALL", label: "Todos" },
+  { value: "ACTIVE", label: "Ativos" },
+  { value: "INACTIVE", label: "Inativos" },
+];
 
 export default async function StudentsPage({
   searchParams,
@@ -48,127 +45,96 @@ export default async function StudentsPage({
   const params = await searchParams;
   const page = Math.max(1, Number(params.page ?? 1) || 1);
   const status = params.status === "ACTIVE" || params.status === "INACTIVE" ? params.status : undefined;
+  const query = params.q?.trim() || undefined;
 
   const [{ data: students, count }, plans] = await Promise.all([
-    getStudents(primary.organization_id, { search: params.q, status, page, pageSize: PAGE_SIZE }),
+    getStudents(primary.organization_id, { search: query, status, page, pageSize: PAGE_SIZE }),
     getPlans(primary.organization_id),
   ]);
 
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const activePlans = plans.filter((plan) => plan.active);
 
-  function pageHref(nextPage: number) {
+  function hrefFor(next: { status?: string; page?: number }) {
     const search = new URLSearchParams();
-    if (params.q) search.set("q", params.q);
-    if (status) search.set("status", status);
-    search.set("page", String(nextPage));
-    return `/dashboard/students?${search.toString()}`;
+    if (query) search.set("q", query);
+    const nextStatus = "status" in next ? next.status : status;
+    if (nextStatus && nextStatus !== "ALL") search.set("status", nextStatus);
+    if (next.page && next.page > 1) search.set("page", String(next.page));
+    const qs = search.toString();
+    return qs ? `/dashboard/students?${qs}` : "/dashboard/students";
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Alunos</h1>
-          <p className="text-muted-foreground">
-            {count} aluno{count === 1 ? "" : "s"} cadastrado{count === 1 ? "" : "s"}.
-          </p>
-        </div>
-        <StudentDialog
-          organizationId={primary.organization_id}
-          plans={activePlans}
-          trigger={<Button disabled={activePlans.length === 0}>Novo aluno</Button>}
-        />
-      </div>
+      <PageHeader
+        title="Alunos"
+        description={
+          query || status
+            ? `${count} ${count === 1 ? "resultado" : "resultados"}`
+            : `${count} ${count === 1 ? "aluno cadastrado" : "alunos cadastrados"}`
+        }
+        actions={
+          <StudentDialog
+            organizationId={primary.organization_id}
+            plans={activePlans}
+            trigger={
+              <Button disabled={activePlans.length === 0}>
+                <Plus />
+                Novo aluno
+              </Button>
+            }
+          />
+        }
+      />
 
       {activePlans.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Crie um plano em{" "}
-          <Link href="/dashboard/plans" className="underline underline-offset-4">
+          Para cadastrar alunos, crie antes um plano em{" "}
+          <Link href="/dashboard/plans" className="font-medium text-foreground underline underline-offset-4">
             Planos
-          </Link>{" "}
-          antes de cadastrar alunos.
+          </Link>
+          .
         </p>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Buscar e filtrar</CardTitle>
-          <CardDescription>Por nome, e-mail ou status.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form method="get" className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-1 min-w-48 flex-col gap-2">
-              <label htmlFor="q" className="text-sm font-medium">
-                Buscar
-              </label>
-              <Input id="q" name="q" defaultValue={params.q} placeholder="Nome ou e-mail" />
-            </div>
-            <div className="flex w-40 flex-col gap-2">
-              <label htmlFor="status" className="text-sm font-medium">
-                Status
-              </label>
-              <Select
-                name="status"
-                defaultValue={status ?? "ALL"}
-                items={[
-                  { value: "ALL", label: "Todos" },
-                  { value: "ACTIVE", label: "Ativos" },
-                  { value: "INACTIVE", label: "Inativos" },
-                ]}
-              >
-                <SelectTrigger id="status" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Todos</SelectItem>
-                  <SelectItem value="ACTIVE">Ativos</SelectItem>
-                  <SelectItem value="INACTIVE">Inativos</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit" variant="outline">
-              Filtrar
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <form method="get" role="search" className="w-full sm:max-w-sm">
+          {status ? <input type="hidden" name="status" value={status} /> : null}
+          <label htmlFor="q" className="sr-only">
+            Buscar aluno
+          </label>
+          <InputGroup className="h-9 bg-background">
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              id="q"
+              name="q"
+              type="search"
+              defaultValue={query}
+              placeholder="Buscar por nome ou e-mail"
+              enterKeyHint="search"
+            />
+          </InputGroup>
+        </form>
+        <FilterLinks
+          label="Filtrar por status"
+          value={status ?? "ALL"}
+          options={STATUS_OPTIONS.map((option) => ({
+            ...option,
+            href: hrefFor({ status: option.value, page: 1 }),
+          }))}
+        />
+      </div>
 
-      <Card>
-        <CardContent className="pt-6">
-          <StudentsTable students={students} />
-          {totalPages > 1 ? (
-            <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
-              <span>
-                Página {page} de {totalPages}
-              </span>
-              <div className="flex gap-2">
-                {page <= 1 ? (
-                  <Button variant="outline" size="sm" disabled>
-                    Anterior
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    render={<Link href={pageHref(page - 1)}>Anterior</Link>}
-                  />
-                )}
-                {page >= totalPages ? (
-                  <Button variant="outline" size="sm" disabled>
-                    Próxima
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    render={<Link href={pageHref(page + 1)}>Próxima</Link>}
-                  />
-                )}
-              </div>
-            </div>
-          ) : null}
-        </CardContent>
+      <Card className="py-0">
+        <StudentsTable students={students} filtered={Boolean(query || status)} />
+        <ListPagination
+          page={page}
+          totalPages={totalPages}
+          hrefFor={(next) => hrefFor({ page: next })}
+        />
       </Card>
     </div>
   );

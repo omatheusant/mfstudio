@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // Third-party agent skills installed with `npx skills add`.
+    ".agents/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

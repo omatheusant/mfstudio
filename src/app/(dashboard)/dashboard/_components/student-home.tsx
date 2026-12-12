@@ -1,11 +1,21 @@
-import { CalendarCheck, CalendarPlus, QrCode, User, Wallet } from "lucide-react";
+import { CalendarCheck, CalendarPlus, ChevronRight, User, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import type { UpcomingBooking } from "@/features/bookings/queries";
 import { SESSION_PERIOD_LABEL } from "@/lib/constants/plans";
-import { formatCurrency } from "@/lib/utils";
+import { capitalizeFirst, formatCurrency, formatTimeRange } from "@/lib/utils";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Progress } from "@/components/ui/progress";
 import type { SessionPeriod } from "@/types/database";
 
@@ -22,12 +32,41 @@ function formatClassDate(date: string) {
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   if (date === today) return "Hoje";
   if (date === tomorrow) return "Amanhã";
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString("pt-BR", {
-    weekday: "long",
-    day: "2-digit",
-    month: "2-digit",
-  });
+  return capitalizeFirst(
+    new Date(`${date}T12:00:00Z`).toLocaleDateString("pt-BR", {
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+    }),
+  );
 }
+
+const SHORTCUTS = [
+  {
+    href: "/dashboard/bookings",
+    title: "Reservar aula",
+    description: "Veja os horários e as vagas de cada dia.",
+    icon: CalendarPlus,
+  },
+  {
+    href: "/dashboard/bookings#minhas-reservas",
+    title: "Minhas reservas",
+    description: "Check-in no dia da aula e cancelamentos.",
+    icon: CalendarCheck,
+  },
+  {
+    href: "/dashboard/payments",
+    title: "Pagamentos",
+    description: "Mensalidades e vencimentos.",
+    icon: Wallet,
+  },
+  {
+    href: "/dashboard/profile",
+    title: "Meu perfil",
+    description: "Nome e telefone.",
+    icon: User,
+  },
+];
 
 export function StudentHome({
   fullName,
@@ -39,115 +78,106 @@ export function StudentHome({
   nextClass: UpcomingBooking | null;
 }) {
   const firstName = fullName?.split(" ")[0] ?? "";
+  const isToday = nextClass?.date === new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Olá, {firstName || "aluno"} 👋
-        </h1>
-      </div>
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+      <PageHeader title={`Olá, ${firstName || "aluno"}`} description="Seu treino no studio." />
 
       {plan ? (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle>{plan.name}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <p className="text-sm text-muted-foreground">
-              {plan.sessionLimit} sessões por {SESSION_PERIOD_LABEL[plan.sessionPeriod]} ·{" "}
-              {formatCurrency(plan.price)}
-            </p>
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center justify-between text-sm">
-                <span>Sessões utilizadas</span>
-                <span className="tabular-nums font-medium">
-                  {plan.sessionsUsed}/{plan.sessionLimit}
+        <>
+          <Card className="bg-primary text-primary-foreground ring-0">
+            <CardContent className="flex flex-col gap-4">
+              <div>
+                <p className="text-sm text-primary-foreground/80">Próxima aula</p>
+                {nextClass ? (
+                  <p className="mt-1 text-2xl font-semibold tracking-tight">
+                    {formatClassDate(nextClass.date)}
+                    <span className="block text-lg font-medium tabular-nums text-primary-foreground/90">
+                      {formatTimeRange(nextClass.start_time, nextClass.end_time)}
+                    </span>
+                  </p>
+                ) : (
+                  <p className="mt-1 text-lg font-medium">Nenhuma aula reservada.</p>
+                )}
+              </div>
+              <Button
+                variant="secondary"
+                className="w-full sm:w-fit"
+                render={
+                  <Link
+                    href={
+                      nextClass ? "/dashboard/bookings#minhas-reservas" : "/dashboard/bookings"
+                    }
+                  />
+                }
+              >
+                {nextClass ? (isToday ? "Fazer check-in" : "Ver minhas reservas") : "Reservar aula"}
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{plan.name}</CardTitle>
+              <CardDescription>
+                {plan.sessionLimit} aulas por {SESSION_PERIOD_LABEL[plan.sessionPeriod]} ·{" "}
+                {formatCurrency(plan.price)}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2">
+              <div className="flex items-baseline justify-between text-sm">
+                <span className="text-muted-foreground">
+                  Aulas usadas {plan.sessionPeriod === "WEEK" ? "nesta semana" : "neste mês"}
+                </span>
+                <span className="font-medium tabular-nums">
+                  {plan.sessionsUsed} de {plan.sessionLimit}
                 </span>
               </div>
-              <Progress value={(plan.sessionsUsed / plan.sessionLimit) * 100} />
-            </div>
-            {nextClass ? (
-              <div className="rounded-md border px-3 py-2 text-sm">
-                <p className="text-muted-foreground">Próxima aula</p>
-                <p className="font-medium">
-                  {formatClassDate(nextClass.date)} às {nextClass.start_time.slice(0, 5)}
-                  {" · "}
-                  {nextClass.category_name}
-                </p>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Você não tem nenhuma aula reservada.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+              <Progress
+                value={Math.min(100, (plan.sessionsUsed / plan.sessionLimit) * 100)}
+                aria-label="Aulas usadas"
+              />
+            </CardContent>
+          </Card>
+        </>
       ) : (
         <Card>
-          <CardContent className="pt-6 text-sm text-muted-foreground">
-            Você ainda não tem um plano ativo. Fale com a equipe do Studio
-            para vincular um plano à sua conta.
-          </CardContent>
+          <CardHeader>
+            <CardTitle>Nenhum plano ativo</CardTitle>
+            <CardDescription>
+              Fale com a equipe do studio para vincular um plano à sua conta. Depois disso
+              você já pode reservar aulas por aqui.
+            </CardDescription>
+          </CardHeader>
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <Button
-          size="lg"
-          className="h-auto flex-col gap-1.5 py-4"
-          render={
-            <Link href="/dashboard/bookings">
-              <CalendarPlus className="size-5" />
-              Reservar aula
-            </Link>
-          }
-        />
-        <Button
-          size="lg"
-          variant="outline"
-          className="h-auto flex-col gap-1.5 py-4"
-          render={
-            <Link href="/dashboard/bookings#minhas-reservas">
-              <CalendarCheck className="size-5" />
-              Minhas reservas
-            </Link>
-          }
-        />
-        <Button
-          size="lg"
-          variant="outline"
-          className="h-auto flex-col gap-1.5 py-4"
-          render={
-            <Link href="/dashboard/bookings#minhas-reservas">
-              <QrCode className="size-5" />
-              Fazer check-in
-            </Link>
-          }
-        />
-        <Button
-          size="lg"
-          variant="outline"
-          className="h-auto flex-col gap-1.5 py-4"
-          render={
-            <Link href="/dashboard/payments">
-              <Wallet className="size-5" />
-              Pagamentos
-            </Link>
-          }
-        />
-        <Button
-          size="lg"
-          variant="outline"
-          className="h-auto flex-col gap-1.5 py-4 col-span-2"
-          render={
-            <Link href="/dashboard/profile">
-              <User className="size-5" />
-              Meu perfil
-            </Link>
-          }
-        />
-      </div>
+      <nav aria-label="Atalhos">
+        <ItemGroup className="gap-2">
+          {SHORTCUTS.map((shortcut) => (
+            <Item
+              key={shortcut.title}
+              variant="outline"
+              render={<Link href={shortcut.href} />}
+            >
+              <ItemMedia
+                variant="icon"
+                className="size-9 rounded-lg bg-primary/10 text-primary"
+              >
+                <shortcut.icon />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>{shortcut.title}</ItemTitle>
+                <ItemDescription>{shortcut.description}</ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <ChevronRight className="size-4 text-muted-foreground" />
+              </ItemActions>
+            </Item>
+          ))}
+        </ItemGroup>
+      </nav>
     </div>
   );
 }

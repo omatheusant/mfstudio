@@ -1,5 +1,9 @@
+import { CalendarDays, Tv } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
+import { PageHeader } from "@/components/layout/page-header";
+import { capitalizeFirst } from "@/lib/utils";
 import { getMemberships, requireUser } from "@/lib/auth/dal";
 import {
   getRoster,
@@ -35,7 +39,7 @@ import { StudentHome, type StudentHomePlan } from "./_components/student-home";
 import { TodayAgenda } from "./_components/today-agenda";
 
 export const metadata: Metadata = {
-  title: "Dashboard — MF Studio",
+  title: "Início — MF Studio",
 };
 
 const ROLE_LABEL: Record<OrganizationRole, string> = {
@@ -93,18 +97,21 @@ export default async function DashboardPage() {
 
     return (
       <div className="flex flex-col gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Olá! 👋</h1>
-          <p className="text-muted-foreground">
-            Você é <span className="font-medium">{ROLE_LABEL[primary.role]}</span>{" "}
-            em <span className="font-medium">{primary.organization.name}</span>.
-          </p>
-        </div>
+        <PageHeader
+          title="Olá!"
+          description={`Você é ${ROLE_LABEL[primary.role].toLowerCase()} em ${primary.organization.name}.`}
+          actions={
+            <Button render={<Link href="/dashboard/agenda" />}>
+              <CalendarDays />
+              Abrir agenda
+            </Button>
+          }
+        />
 
         <Card>
           <CardHeader>
             <CardTitle>Equipe e alunos</CardTitle>
-            <CardDescription>Pessoas com acesso a este Studio.</CardDescription>
+            <CardDescription>Pessoas com acesso ao studio.</CardDescription>
           </CardHeader>
           <CardContent>
             {members.length === 0 ? (
@@ -148,27 +155,42 @@ export default async function DashboardPage() {
     slots.map((slot) => getRoster(primary.organization_id, slot.id, today)),
   );
 
+  const dateLabel = new Date(`${today}T12:00:00Z`).toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+  });
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">Visão geral de {primary.organization.name}.</p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          render={
-            <a href={`/studio/${primary.organization.slug}/display`} target="_blank" rel="noreferrer">
-              Abrir painel de TV
-            </a>
-          }
-        />
-      </div>
+      <PageHeader
+        title="Visão geral"
+        description={`${capitalizeFirst(dateLabel)} · ${primary.organization.name}`}
+        actions={
+          <Button
+            variant="outline"
+            render={
+              <a
+                href={`/studio/${primary.organization.slug}/display`}
+                target="_blank"
+                rel="noreferrer"
+              />
+            }
+          >
+            <Tv />
+            Painel de TV
+            <span className="sr-only">(abre em nova aba)</span>
+          </Button>
+        }
+      />
 
       <MetricsCards metrics={metrics} />
 
-      <TodayAgenda slots={slots} rosters={rosters} />
+      <TodayAgenda
+        slots={slots}
+        rosters={rosters}
+        averageOccupancy={metrics.averageOccupancyToday}
+      />
     </div>
   );
 }

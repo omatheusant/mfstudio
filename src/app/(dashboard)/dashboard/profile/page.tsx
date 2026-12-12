@@ -10,6 +10,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+import { PageHeader } from "@/components/layout/page-header";
+
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = {
@@ -28,15 +30,12 @@ export default async function ProfilePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Meu perfil</h1>
-        <p className="text-muted-foreground">Seus dados pessoais.</p>
-      </div>
+      <PageHeader title="Meu perfil" description="Seus dados de contato." />
 
-      <Card className="max-w-md">
+      <Card className="max-w-lg">
         <CardHeader>
           <CardTitle>Dados pessoais</CardTitle>
-          <CardDescription>Visíveis para a equipe do seu Studio.</CardDescription>
+          <CardDescription>A equipe do studio vê estes dados.</CardDescription>
         </CardHeader>
         <CardContent>
           <ProfileForm
