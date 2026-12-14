@@ -1,6 +1,6 @@
-import { CalendarDays, Tv } from "lucide-react";
+import { Tv } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { capitalizeFirst } from "@/lib/utils";
@@ -12,27 +12,9 @@ import {
   getUpcomingBookingsForStudent,
 } from "@/features/bookings/queries";
 import { getDashboardMetrics } from "@/features/dashboard/queries";
-import { getOrganizationMembers } from "@/features/organizations/queries";
 import { getStudentByProfileId } from "@/features/students/queries";
 import { createClient } from "@/lib/supabase/server";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import type { OrganizationRole } from "@/types/database";
 
 import { MetricsCards } from "./_components/metrics-cards";
 import { StudentHome, type StudentHomePlan } from "./_components/student-home";
@@ -40,13 +22,6 @@ import { TodayAgenda } from "./_components/today-agenda";
 
 export const metadata: Metadata = {
   title: "Início — MF Studio",
-};
-
-const ROLE_LABEL: Record<OrganizationRole, string> = {
-  OWNER: "Proprietário",
-  ADMIN: "Administrador",
-  PROFESSOR: "Professor",
-  STUDENT: "Aluno",
 };
 
 function todayISO() {
@@ -92,58 +67,9 @@ export default async function DashboardPage() {
     return <StudentHome fullName={profile?.full_name ?? null} plan={plan} nextClass={nextClass} />;
   }
 
+  // Staff (PROFESSOR) only work with the agenda — send them straight there.
   if (primary.role !== "OWNER" && primary.role !== "ADMIN") {
-    const members = await getOrganizationMembers(primary.organization_id);
-
-    return (
-      <div className="flex flex-col gap-6">
-        <PageHeader
-          title="Olá!"
-          description={`Você é ${ROLE_LABEL[primary.role].toLowerCase()} em ${primary.organization.name}.`}
-          actions={
-            <Button render={<Link href="/dashboard/agenda" />}>
-              <CalendarDays />
-              Abrir agenda
-            </Button>
-          }
-        />
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Equipe e alunos</CardTitle>
-            <CardDescription>Pessoas com acesso ao studio.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {members.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum membro encontrado.</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nome</TableHead>
-                    <TableHead>Função</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {members.map((member) => (
-                    <TableRow key={member.id}>
-                      <TableCell>{member.user?.full_name ?? "—"}</TableCell>
-                      <TableCell>{ROLE_LABEL[member.role]}</TableCell>
-                      <TableCell>
-                        <Badge variant={member.status === "ACTIVE" ? "default" : "secondary"}>
-                          {member.status === "ACTIVE" ? "Ativo" : "Inativo"}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    );
+    redirect("/dashboard/agenda");
   }
 
   const today = todayISO();

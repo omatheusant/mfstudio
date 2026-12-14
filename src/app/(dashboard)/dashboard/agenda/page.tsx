@@ -32,7 +32,11 @@ export default async function AgendaPage({
     redirect("/onboarding");
   }
 
-  await requireRole(primary.organization_id, ["OWNER", "ADMIN", "PROFESSOR"]);
+  const { membership } = await requireRole(primary.organization_id, [
+    "OWNER",
+    "ADMIN",
+    "PROFESSOR",
+  ]);
 
   const params = await searchParams;
   const today = todayISO();
@@ -73,6 +77,7 @@ export default async function AgendaPage({
         <SlotList
           slots={slots}
           rosters={rosters}
+          canCancel={membership.role !== "PROFESSOR"}
           emptyTitle="Nenhum horário neste dia"
           emptyDescription={`O studio não tem horários ativos em ${DAY_OF_WEEK_LABEL[
             new Date(`${date}T12:00:00Z`).getUTCDay() as DayOfWeek

@@ -35,7 +35,7 @@ import { isNavItemActive, navItemsForRole, type NavItem } from "./nav-items";
 const ROLE_LABEL: Record<OrganizationRole, string> = {
   OWNER: "Proprietário",
   ADMIN: "Administrador",
-  PROFESSOR: "Professor",
+  PROFESSOR: "Funcionário",
   STUDENT: "Aluno",
 };
 

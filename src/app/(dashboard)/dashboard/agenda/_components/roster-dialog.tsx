@@ -37,10 +37,13 @@ export function RosterDialog({
   roster,
   trigger,
   title = "Alunos reservados",
+  canCancel = true,
 }: {
   roster: RosterEntry[];
   trigger: React.ReactElement;
   title?: string;
+  /** PROFESSOR only marks attendance — cancel_booking() rejects them anyway. */
+  canCancel?: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -101,22 +104,24 @@ export function RosterDialog({
                 <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
                   {entry.status === "RESERVED" ? (
                     <>
-                      <ConfirmAction
-                        title="Cancelar esta reserva?"
-                        description={`${entry.student_name ?? "O aluno"} perde a vaga nesta aula.`}
-                        confirmLabel="Cancelar reserva"
-                        onConfirm={() => cancel(entry.id)}
-                        trigger={
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={isPending}
-                            className="mr-auto text-muted-foreground sm:mr-0"
-                          >
-                            Cancelar
-                          </Button>
-                        }
-                      />
+                      {canCancel ? (
+                        <ConfirmAction
+                          title="Cancelar esta reserva?"
+                          description={`${entry.student_name ?? "O aluno"} perde a vaga nesta aula.`}
+                          confirmLabel="Cancelar reserva"
+                          onConfirm={() => cancel(entry.id)}
+                          trigger={
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={isPending}
+                              className="mr-auto text-muted-foreground sm:mr-0"
+                            >
+                              Cancelar
+                            </Button>
+                          }
+                        />
+                      ) : null}
                       <Button
                         variant="outline"
                         size="sm"

@@ -23,7 +23,13 @@ export type NavItem = {
 // Every module gets a nav entry only once it's actually implemented — see
 // docs/architecture.md. Don't add placeholder links "for later".
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Início", icon: LayoutDashboard },
+  {
+    href: "/dashboard",
+    label: "Início",
+    icon: LayoutDashboard,
+    // PROFESSOR is redirected from /dashboard to the Agenda.
+    roles: ["OWNER", "ADMIN", "STUDENT"],
+  },
   {
     href: "/dashboard/agenda",
     label: "Agenda",

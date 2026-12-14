@@ -20,11 +20,13 @@ export function SlotList({
   rosters,
   emptyTitle = "Nenhum horário neste dia",
   emptyDescription,
+  canCancel = true,
 }: {
   slots: SlotOccupancy[];
   rosters: RosterEntry[][];
   emptyTitle?: string;
   emptyDescription?: React.ReactNode;
+  canCancel?: boolean;
 }) {
   if (slots.length === 0) {
     return (
@@ -61,6 +63,7 @@ export function SlotList({
             <RosterDialog
               roster={rosters[index]}
               title={`Alunos · ${timeRange}`}
+              canCancel={canCancel}
               trigger={
                 <Button variant="outline" size="sm" className="ml-auto sm:ml-0">
                   <Users />
